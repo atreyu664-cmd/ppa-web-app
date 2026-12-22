@@ -32,6 +32,8 @@ UPSTASH_REDIS_REST_TOKEN=...
 ONBOARD_ADMIN_KEY=...
 ```
 
+If the database is added through Vercel's Upstash integration, Vercel names these `KV_REST_API_URL` and `KV_REST_API_TOKEN` instead. The app reads either pair, so nothing needs renaming.
+
 Optional:
 
 ```env
