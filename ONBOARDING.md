@@ -1,0 +1,116 @@
+# Client Onboarding Portal (v1)
+
+A step-by-step onboarding portal that lives inside the PPA web app. Each client gets one private link.
+
+The live assessment at `/` is unchanged. Everything here sits under `/onboard` and `/api/onboard`.
+
+## What a client sees
+
+`/onboard/<their-link>` walks them through five steps, in order, with a progress bar:
+
+1. Welcome
+2. Business facts (the 13-field form)
+3. Get ready for the kickoff call
+4. Book the kickoff call
+5. Positioning assessment (opens the existing PPA, tied to this client)
+
+Progress saves on the server, so the same link works on any device.
+
+## What you see
+
+`/onboard/admin` lists every client, which steps are done, and how long since anything moved. You can also create a portal link there by hand. It asks for the admin key.
+
+## Required setup in Vercel
+
+The portal needs server-side storage. **The PPA treats this as optional, and it is currently off on the live site.** Turn it on first (steps are in `DEPLOYMENT.md` under "Server-side progress/results persistence").
+
+```env
+UPSTASH_REDIS_REST_URL=...
+UPSTASH_REDIS_REST_TOKEN=...
+
+# A long random string you make up. Protects the internal view and the CRM endpoints.
+ONBOARD_ADMIN_KEY=...
+```
+
+Optional:
+
+```env
+# The booking link for the 30-minute kickoff calendar. Shown inside step 4.
+ONBOARD_KICKOFF_CALENDAR_URL=https://...
+
+# An inbound webhook in the CRM. The portal posts here each time a client finishes a step.
+ONBOARD_GHL_WEBHOOK_URL=https://...
+
+# Only needed if links should use a different address than the one the request came in on.
+ONBOARD_BASE_URL=https://ppa.strategicvisibility.net
+```
+
+Redeploy after changing environment variables.
+
+Turning on Upstash also turns on the PPA's own server-side save, which is the "recommended" mode in the README.
+
+## Connecting the CRM
+
+**1. Create the link when a client pays.** In the "Client Paid" workflow, add a webhook step:
+
+```
+POST https://ppa.strategicvisibility.net/api/onboard/create
+Header: x-onboard-key: <ONBOARD_ADMIN_KEY>
+Body (JSON): { "company": "...", "contactName": "...", "email": "...", "ghlContactId": "..." }
+```
+
+The reply is `{ "url": "https://.../onboard/<link>" }`. Save `url` to a contact field and use it in the welcome email and text. Sending the same `ghlContactId` twice returns the same link, so a retry is safe.
+
+**2. Hear about finished steps.** If `ONBOARD_GHL_WEBHOOK_URL` is set, the portal posts this each time a step is finished:
+
+```json
+{
+  "event": "step_completed",
+  "step": "facts",
+  "at": "2026-12-22T22:00:00.000Z",
+  "portalUrl": "https://.../onboard/<link>",
+  "ghlContactId": "...",
+  "company": "...",
+  "contactName": "...",
+  "email": "...",
+  "steps": { "welcome": { "done": true }, "facts": { "done": true }, "...": {} },
+  "facts": { "legalName": "...", "ein": "...", "...": "..." }
+}
+```
+
+`facts` is included on the business-facts step only. Other events: `portal_created`, `assessment_opened`. Use these to stop a step's reminders and open the next task.
+
+**3. Tick the kickoff step when a call is booked.** In the workflow that fires on a kickoff booking:
+
+```
+POST https://ppa.strategicvisibility.net/api/onboard/event
+Header: x-onboard-key: <ONBOARD_ADMIN_KEY>
+Body (JSON): { "event": "kickoff_booked", "ghlContactId": "..." }
+```
+
+Without this, the client presses "I've booked my call" themselves.
+
+## How the assessment is tied to the client
+
+When a client opens step 5, the portal sets the PPA's session cookie to an id based on their link. The PPA then saves and restores under that id, so the assessment resumes on any device they open the portal from. The step ticks itself when the saved session holds a finished Blueprint.
+
+## Privacy notes
+
+- The business-facts form collects the EIN. It is stored server-side and sent to the CRM webhook. It is never sent back to the client's browser in full: the portal shows the last four digits only.
+- Anyone holding a client's link can open that client's portal. Links are 32 random characters and are not indexed by search engines.
+- Records do not expire. Delete a client's `onboard:client:<link>` key in Upstash to remove one.
+
+## Not in v1
+
+- Photo, video and document uploads
+- The project interview
+- The access checklist that ticks as each login is verified on the kickoff call
+- Signing and payment (those stay in the CRM and redirect here afterward)
+
+## Local testing
+
+```bash
+ONBOARD_DEV_MEMORY=1 ONBOARD_ADMIN_KEY=test npm run dev
+```
+
+`ONBOARD_DEV_MEMORY=1` keeps records in memory for local testing. Never set it in production.
