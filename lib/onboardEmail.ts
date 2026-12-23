@@ -29,7 +29,7 @@ export async function emailFactsSubmitted(record: ClientRecord, adminUrl: string
     ["Legal business name", facts.legalName],
     ["Kind of work", facts.industry],
     ["Business type", facts.businessType],
-    ["EIN", `ends in ${facts.ein.slice(-4)}. The full number is on the contact in the CRM and in the team view.`],
+    ["EIN", facts.ein.length === 9 ? `${facts.ein.slice(0, 2)}-${facts.ein.slice(2)}` : facts.ein],
     ["Billing address", billingAddressLine(facts)],
     ["Contact", `${facts.contactName}, ${facts.title}`],
     ["Business email", facts.businessEmail],

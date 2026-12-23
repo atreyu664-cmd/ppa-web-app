@@ -50,7 +50,7 @@ With `GHL_API_TOKEN` set:
 - When step 1 is submitted, the details are written to the contact's onboarding fields (legal name, EIN, billing address, cell, Facebook page, target areas, areas to avoid, licensed/insured/bonded, license number, industry). The contact's name, email and phone are never changed. Street address and website are filled only where the contact has none.
 - The field ids live in `lib/onboardGhl.ts` and belong to the Strategic Visibility sub-account.
 
-When step 1 is submitted, the team email goes out through the same Resend account the assessment uses (`RESEND_API_KEY`, `PPA_FROM_EMAIL`). It shows the last four digits of the EIN only. The team view shows whether the CRM write and the email worked for each client.
+When step 1 is submitted, the team email goes out through the same Resend account the assessment uses (`RESEND_API_KEY`, `PPA_FROM_EMAIL`). It carries the full EIN, so keep the recipient list to the people who need it. The team view shows whether the CRM write and the email worked for each client.
 
 Optional:
 
@@ -116,7 +116,7 @@ When a client opens step 2, the portal sets the PPA's session cookie to an id ba
 
 ## Privacy notes
 
-- The business-details form collects the EIN. It is stored server-side, written to the EIN field on the CRM contact, and sent to the CRM webhook if one is set. The team email never carries the full number. It is never sent back to the client's browser in full: the portal shows the last four digits only.
+- The business-details form collects the EIN. It is stored server-side, written to the EIN field on the CRM contact, and sent to the CRM webhook if one is set. The team email carries the full number too. It is never sent back to the client's browser in full: the portal shows the last four digits only.
 - Anyone holding a client's link can open that client's portal. Links are 32 random characters and are not indexed by search engines.
 - Records do not expire. Delete a client's `onboard:client:<link>` key in Upstash to remove one.
 
