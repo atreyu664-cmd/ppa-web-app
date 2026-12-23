@@ -24,6 +24,8 @@ const FIELD = {
   licensedInsuredBonded: "0TjherVWX5TQafsx1CAf",
   licenseNumber: "BI1h4ZUZJiIr5qTPKEU2",
   industry: "iaFqfOiFPAuTxdzIp1w8",
+  driveFolderLink: "SGECqz1BlNhgvcS8ubQQ",
+  projectFormLink: "Qb45yjqgCtTDChY3TfV8",
 } as const;
 
 /** Added to the contact when the client submits their business details. */
@@ -117,6 +119,23 @@ export async function writePortalLink(contactId: string, url: string): Promise<C
     return status >= 200 && status < 300 ? { ok: true } : { ok: false, error: describe(status, json) };
   } catch (error) {
     console.error("Onboarding CRM link write failed", error);
+    return { ok: false, error: "CRM did not answer in time." };
+  }
+}
+
+/** Saves the client's Drive folder link and project form link on their contact, for the CRM email that sends them. */
+export async function writeDriveLinks(contactId: string, folderUrl: string, formUrl: string): Promise<CrmResult> {
+  if (!ghlEnabled()) return { ok: false, error: "CRM connection is not set up." };
+  try {
+    const { status, json } = await call("PUT", `/contacts/${encodeURIComponent(contactId)}`, {
+      customFields: [
+        { id: FIELD.driveFolderLink, field_value: folderUrl },
+        { id: FIELD.projectFormLink, field_value: formUrl },
+      ],
+    });
+    return status >= 200 && status < 300 ? { ok: true } : { ok: false, error: describe(status, json) };
+  } catch (error) {
+    console.error("Onboarding CRM drive link write failed", error);
     return { ok: false, error: "CRM did not answer in time." };
   }
 }

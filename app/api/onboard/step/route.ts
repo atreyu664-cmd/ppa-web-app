@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { portalUrl } from "@/lib/onboardAuth";
+import { requestDriveFolder } from "@/lib/onboardDrive";
 import { emailFactsSubmitted } from "@/lib/onboardEmail";
 import { ghlEnabled, syncFactsToContact } from "@/lib/onboardGhl";
 import { notifyCrm } from "@/lib/onboardNotify";
@@ -93,6 +94,11 @@ export async function POST(request: Request) {
           : `These details did NOT reach their contact in the CRM (${crm.error}). They are in the team view.`;
       const adminUrl = `${link.split("/onboard/")[0]}/onboard/admin`;
       const mail = await emailFactsSubmitted(saved, adminUrl, !firstTime, crmNote);
+      // The Drive folder is asked for once. Editing step 1 later never makes a second folder.
+      if (!saved.drive?.requestedAt) {
+        const asked = await requestDriveFolder(saved, link.split("/onboard/")[0]);
+        saved.drive = asked.requested ? { requestedAt: stamp } : asked.error === "Drive automation is not set up." ? null : { requestedAt: "", error: asked.error };
+      }
       saved.crm = crm ? { ok: crm.ok, at: stamp, error: crm.error } : null;
       saved.teamEmail = { sent: mail.sent, at: stamp, error: mail.error };
       saved = await saveClient(saved);

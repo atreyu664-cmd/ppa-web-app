@@ -50,12 +50,14 @@ export type ClientRecord = {
   assessmentOpenedAt?: string | null;
   /** Outcome of the last attempt to write the business details to the CRM contact. */
   crm?: { ok: boolean; at: string; error?: string } | null;
+  /** The client's Drive folder and project form, created by the Drive automation after step 1. */
+  drive?: { requestedAt: string; folderId?: string; formId?: string; readyAt?: string; error?: string } | null;
   /** Outcome of the last team email about the business details. */
   teamEmail?: { sent: boolean; at: string; error?: string } | null;
 };
 
 /** What the client's browser is allowed to see. The EIN never goes back out in full. */
-export type PublicClient = Omit<ClientRecord, "facts" | "ghlContactId" | "crm" | "teamEmail"> & {
+export type PublicClient = Omit<ClientRecord, "facts" | "ghlContactId" | "crm" | "teamEmail" | "drive"> & {
   facts: (Omit<Facts, "ein"> & { einLast4: string }) | null;
 };
 
@@ -82,8 +84,8 @@ export function normalizeRecord(record: ClientRecord): ClientRecord {
 }
 
 export function toPublic(record: ClientRecord): PublicClient {
-  const { facts, ghlContactId: _ghl, crm: _crm, teamEmail: _mail, ...rest } = record;
-  void _ghl; void _crm; void _mail;
+  const { facts, ghlContactId: _ghl, crm: _crm, teamEmail: _mail, drive: _drive, ...rest } = record;
+  void _ghl; void _crm; void _mail; void _drive;
   if (!facts) return { ...rest, facts: null };
   const { ein, ...safe } = facts;
   return { ...rest, facts: { ...safe, einLast4: ein.slice(-4) } };

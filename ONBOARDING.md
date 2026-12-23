@@ -51,6 +51,19 @@ With `GHL_API_TOKEN` set:
 - The tag `onboarding form complete` is added to the contact (change it with `ONBOARD_STEP_ONE_TAG`). Existing tags are left alone.
 - The field ids live in `lib/onboardGhl.ts` and belong to the Strategic Visibility sub-account.
 
+### The client's Drive folder and project form
+
+```env
+# The "Catch Hook" address of the Drive Zap. Copy it from the Zap's trigger step.
+ONBOARD_DRIVE_WEBHOOK_URL=https://hooks.zapier.com/hooks/catch/...
+```
+
+The first time step 1 is submitted, the portal posts `{ token, company, contact_id, callback_url }` to that address. The Zap creates the client's folder (named with the legal business name), five subfolders (Project Showcases, Branding, Meta Ads, Google Ads, Website) and a copy of the project form inside Project Showcases, then posts `{ token, folder_id, form_id }` to `callback_url`, which is `/api/onboard/drive-ready`.
+
+That call saves "Client Drive Folder Link" and "Project Showcase Form Link" on the CRM contact and emails the team. The form can't take uploads until someone opens it and clicks Restore and Publish. That is a Google Forms limit on copied forms. When that's done, adding the tag `project form ready` to the contact sends the client their links from a CRM workflow.
+
+Editing step 1 later never asks for a second folder. The callback needs no key: it must carry the client's portal token and is accepted once, only for a client whose folder was requested.
+
 ### Starting onboarding from the CRM
 
 `POST /api/onboard/start` is what the "client has paid" workflow calls, with the contact's id as `contact_id` (top level or inside `customData`). It needs no key. It reads the contact back from the CRM with `GHL_API_TOKEN` and only goes ahead when the contact carries a paid tag (`paid client` or `client closed`, or the list in `ONBOARD_START_TAGS`). It creates the portal link, saves it on the contact, and returns only `{ "ok": true }`. Calling it twice for the same contact returns the same link.

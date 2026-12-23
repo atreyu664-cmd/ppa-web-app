@@ -174,6 +174,8 @@ export default function OnboardAdmin() {
                           `Licensed: ${c.facts.licensed ? "yes" : "no"} · Insured: ${c.facts.insured ? "yes" : "no"} · Bonded: ${c.facts.bonded ? "yes" : "no"}`,
                           `License number: ${c.facts.licenseNumber || "none given"}`,
                           `CRM contact: ${c.ghlContactId ? (c.crm ? (c.crm.ok ? "details written" : `write failed (${c.crm.error})`) : "linked, nothing written yet") : "not linked"}`,
+                          `Drive folder: ${c.drive?.folderId ? `created ${c.drive.readyAt?.slice(0, 10) ?? ""} https://drive.google.com/drive/folders/${c.drive.folderId}` : c.drive?.requestedAt ? "requested, waiting for the automation" : c.drive?.error ? `not requested (${c.drive.error})` : "not requested"}`,
+                          `Project form: ${c.drive?.formId ? `https://docs.google.com/forms/d/${c.drive.formId}/edit` : "not created yet"}`,
                           `Team email: ${c.teamEmail ? (c.teamEmail.sent ? "sent" : `not sent (${c.teamEmail.error})`) : "not sent yet"}`,
                         ].join("\n")}</div>
                       )}
