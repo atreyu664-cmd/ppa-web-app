@@ -28,8 +28,6 @@ export function validateFacts(input: unknown): { facts: Facts; missing: string[]
     cellPhone: text(src.cellPhone, 30),
     website: text(src.website, 200),
     facebookPage: text(src.facebookPage, 200),
-    photosLink: text(src.photosLink, 300),
-    adApprover: text(src.adApprover, 200),
     targetAreas: text(src.targetAreas, 1500),
     avoidAreas: text(src.avoidAreas, 1500),
     licensed: src.licensed === true,

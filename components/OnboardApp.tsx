@@ -19,8 +19,6 @@ type FactsForm = {
   cellPhone: string;
   website: string;
   facebookPage: string;
-  photosLink: string;
-  adApprover: string;
   targetAreas: string;
   avoidAreas: string;
   licensed: boolean;
@@ -63,8 +61,6 @@ function blankFacts(client: PublicClient): FactsForm {
     cellPhone: f?.cellPhone ?? "",
     website: f?.website ?? "",
     facebookPage: f?.facebookPage ?? "",
-    photosLink: f?.photosLink ?? "",
-    adApprover: f?.adApprover ?? "",
     targetAreas: f?.targetAreas ?? "",
     avoidAreas: f?.avoidAreas ?? "",
     licensed: f?.licensed ?? false,
@@ -285,14 +281,6 @@ export default function OnboardApp({ token }: { token: string }) {
                 <div className={field("facebookPage")}>
                   <label htmlFor="facebookPage">Facebook business page</label>
                   <input id="facebookPage" value={form.facebookPage} onChange={(e) => set("facebookPage", e.target.value)} placeholder="Page name or link" />
-                </div>
-                <div className={`${field("photosLink")} wide`}>
-                  <label htmlFor="photosLink">Link to your project photos</label>
-                  <input id="photosLink" value={form.photosLink} onChange={(e) => set("photosLink", e.target.value)} placeholder="Google Drive, Dropbox or similar. Leave blank if they aren't in one place yet." />
-                </div>
-                <div className={`${field("adApprover")} wide`}>
-                  <label htmlFor="adApprover">Who approves your ads, if it isn&apos;t you?</label>
-                  <input id="adApprover" value={form.adApprover} onChange={(e) => set("adApprover", e.target.value)} placeholder="Name and cell phone. Leave blank if it's you." />
                 </div>
                 <div className={`${field("targetAreas")} wide`}>
                   <label htmlFor="targetAreas">Where do you want work from?</label>

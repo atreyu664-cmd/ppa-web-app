@@ -166,8 +166,6 @@ export default function OnboardAdmin() {
                           `Cell: ${c.facts.cellPhone}`,
                           `Website: ${c.facts.website || "none given"}`,
                           `Facebook page: ${c.facts.facebookPage || "none given"}`,
-                          `Project photos: ${c.facts.photosLink || "none given"}`,
-                          `Approves ads: ${c.facts.adApprover || "the contact"}`,
                           `Wants work from: ${c.facts.targetAreas}`,
                           `Avoid: ${c.facts.avoidAreas || "nowhere"}`,
                           `Licensed: ${c.facts.licensed ? "yes" : "no"} · Insured: ${c.facts.insured ? "yes" : "no"} · Bonded: ${c.facts.bonded ? "yes" : "no"}`,

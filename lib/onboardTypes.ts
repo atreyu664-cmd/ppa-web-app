@@ -28,8 +28,6 @@ export type Facts = {
   cellPhone: string;
   website: string;
   facebookPage: string;
-  photosLink: string;
-  adApprover: string;
   targetAreas: string;
   avoidAreas: string;
   licensed: boolean;
@@ -74,7 +72,7 @@ export function normalizeRecord(record: ClientRecord): ClientRecord {
     if (stored[id]?.done) steps[id] = { done: true, at: stored[id]?.at ?? null };
   }
   const facts = record.facts
-    ? { ...record.facts, industry: record.facts.industry ?? "", website: record.facts.website ?? "", facebookPage: record.facts.facebookPage ?? "", photosLink: record.facts.photosLink ?? "" }
+    ? { ...record.facts, industry: record.facts.industry ?? "", website: record.facts.website ?? "", facebookPage: record.facts.facebookPage ?? "" }
     : null;
   return { ...record, steps, facts };
 }
