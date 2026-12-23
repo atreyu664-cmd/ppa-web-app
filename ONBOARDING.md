@@ -50,6 +50,10 @@ With `GHL_API_TOKEN` set:
 - When step 1 is submitted, the details are written to the contact's onboarding fields (legal name, EIN, billing address, cell, Facebook page, target areas, areas to avoid, licensed/insured/bonded, license number, industry). The contact's name, email and phone are never changed. Street address and website are filled only where the contact has none.
 - The field ids live in `lib/onboardGhl.ts` and belong to the Strategic Visibility sub-account.
 
+### Starting onboarding from the CRM
+
+`POST /api/onboard/start` is what the "client has paid" workflow calls, with the contact's id as `contact_id` (top level or inside `customData`). It needs no key. It reads the contact back from the CRM with `GHL_API_TOKEN` and only goes ahead when the contact carries a paid tag (`paid client` or `client closed`, or the list in `ONBOARD_START_TAGS`). It creates the portal link, saves it on the contact, and returns only `{ "ok": true }`. Calling it twice for the same contact returns the same link.
+
 When step 1 is submitted, the team email goes out through the same Resend account the assessment uses (`RESEND_API_KEY`, `PPA_FROM_EMAIL`). It carries the full EIN, so keep the recipient list to the people who need it. The team view shows whether the CRM write and the email worked for each client.
 
 Optional:

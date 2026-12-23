@@ -79,6 +79,31 @@ export async function findContactIdByEmail(email: string): Promise<string | null
   }
 }
 
+export type CrmContact = { id: string; name: string; email: string; company: string; tags: string[] };
+
+/** Reads the contact a portal link is being made for. Returns null when it does not exist. */
+export async function getContact(contactId: string): Promise<CrmContact | null> {
+  if (!ghlEnabled() || !/^[A-Za-z0-9]{10,40}$/.test(contactId)) return null;
+  try {
+    const { status, json } = await call("GET", `/contacts/${encodeURIComponent(contactId)}`);
+    if (status !== 200 || !json) return null;
+    const c = (json.contact ?? {}) as Record<string, unknown>;
+    if (typeof c.id !== "string") return null;
+    const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+    const name = str(c.name) || [str(c.firstName), str(c.lastName)].filter(Boolean).join(" ") || str(c.contactName);
+    return {
+      id: c.id,
+      name,
+      email: str(c.email),
+      company: str(c.companyName),
+      tags: Array.isArray(c.tags) ? c.tags.filter((t): t is string => typeof t === "string").map((t) => t.toLowerCase()) : [],
+    };
+  } catch (error) {
+    console.error("Onboarding CRM contact read failed", error);
+    return null;
+  }
+}
+
 /** Saves the client's portal link on their contact, so emails and texts from the CRM can use it. */
 export async function writePortalLink(contactId: string, url: string): Promise<CrmResult> {
   if (!ghlEnabled()) return { ok: false, error: "CRM connection is not set up." };
