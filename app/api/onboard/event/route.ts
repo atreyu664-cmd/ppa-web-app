@@ -31,8 +31,8 @@ export async function POST(request: Request) {
     if (!record) return NextResponse.json({ error: "No portal found for that contact." }, { status: 404 });
     if (!record.steps.kickoff.done) {
       const now = new Date().toISOString();
-      // A booked call is the point of the earlier steps, so it closes them too.
-      for (const id of ["welcome", "ready", "kickoff"] as const) {
+      // A booked call closes the "get ready" step too. Business details and the assessment are never ticked from here.
+      for (const id of ["ready", "kickoff"] as const) {
         if (!record.steps[id].done) record.steps[id] = { done: true, at: now };
       }
       await saveClient(record);

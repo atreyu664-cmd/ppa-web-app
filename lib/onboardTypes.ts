@@ -1,12 +1,11 @@
-export const STEP_IDS = ["welcome", "facts", "ready", "kickoff", "assessment"] as const;
+export const STEP_IDS = ["facts", "assessment", "ready", "kickoff"] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
 export const STEP_LABELS: Record<StepId, string> = {
-  welcome: "Welcome",
-  facts: "Business facts",
-  ready: "Get ready",
-  kickoff: "Book your kickoff call",
+  facts: "Business details",
   assessment: "Positioning assessment",
+  ready: "Get ready for your call",
+  kickoff: "Book your kickoff call",
 };
 
 export type StepState = { done: boolean; at?: string | null };
@@ -15,6 +14,7 @@ export const BUSINESS_TYPES = ["LLC", "Corporation", "Partnership", "Sole propri
 
 export type Facts = {
   legalName: string;
+  industry: string;
   businessType: string;
   ein: string;
   street: string;
@@ -26,6 +26,9 @@ export type Facts = {
   businessEmail: string;
   businessPhone: string;
   cellPhone: string;
+  website: string;
+  facebookPage: string;
+  photosLink: string;
   adApprover: string;
   targetAreas: string;
   avoidAreas: string;
@@ -45,6 +48,8 @@ export type ClientRecord = {
   updatedAt: string;
   steps: Record<StepId, StepState>;
   facts: Facts | null;
+  /** Set the first time the client opens the assessment from the portal. */
+  assessmentOpenedAt?: string | null;
 };
 
 /** What the client's browser is allowed to see. The EIN never goes back out in full. */
@@ -54,12 +59,24 @@ export type PublicClient = Omit<ClientRecord, "facts" | "ghlContactId"> & {
 
 export function emptySteps(): Record<StepId, StepState> {
   return {
-    welcome: { done: false },
     facts: { done: false },
+    assessment: { done: false },
     ready: { done: false },
     kickoff: { done: false },
-    assessment: { done: false },
   };
+}
+
+/** Brings a stored record up to the current shape, so records saved by an earlier version still load. */
+export function normalizeRecord(record: ClientRecord): ClientRecord {
+  const stored = (record.steps ?? {}) as Partial<Record<StepId, StepState>>;
+  const steps = emptySteps();
+  for (const id of STEP_IDS) {
+    if (stored[id]?.done) steps[id] = { done: true, at: stored[id]?.at ?? null };
+  }
+  const facts = record.facts
+    ? { ...record.facts, industry: record.facts.industry ?? "", website: record.facts.website ?? "", facebookPage: record.facts.facebookPage ?? "", photosLink: record.facts.photosLink ?? "" }
+    : null;
+  return { ...record, steps, facts };
 }
 
 export function toPublic(record: ClientRecord): PublicClient {

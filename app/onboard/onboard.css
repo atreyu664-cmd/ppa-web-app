@@ -65,3 +65,12 @@
   .ob-form { grid-template-columns: 1fr; }
   .ob-calendar { height: 820px; }
 }
+.ob-button-link, .ob-actions a.secondary-button { display: inline-flex; align-items: center; text-decoration: none; }
+.ob-return { background: var(--navy); color: var(--white); font-size: 14px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.ob-return a { color: var(--white); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ob-return span { opacity: .85; }
+.ob-next { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--white); border-top: 2px solid var(--copper); box-shadow: 0 -8px 24px rgba(16, 24, 40, .12); padding: 14px 20px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.ob-next p { margin: 0; font-weight: 700; color: var(--navy); }
+.ob-next-space { height: 96px; }
+@media print { .ob-return, .ob-next, .ob-next-space { display: none; } }
+

@@ -2,17 +2,16 @@
 
 A step-by-step onboarding portal that lives inside the PPA web app. Each client gets one private link.
 
-The live assessment at `/` is unchanged. Everything here sits under `/onboard` and `/api/onboard`.
+The live assessment at `/` works as before. `PpaApp` gained two optional settings (a storage key and a pre-filled access code) that only the portal uses. Everything else sits under `/onboard` and `/api/onboard`.
 
 ## What a client sees
 
-`/onboard/<their-link>` walks them through five steps, in order, with a progress bar:
+`/onboard/<their-link>` walks them through four steps, in order, with a progress bar. Each step opens when the one before it is done.
 
-1. Welcome
-2. Business facts (the 13-field form)
-3. Get ready for the kickoff call
-4. Book the kickoff call
-5. Positioning assessment (opens the existing PPA, tied to this client)
+1. Business details. The admin details for the CRM sub-account and phone registration, with a short welcome on top.
+2. Positioning assessment. The PPA, shown inside the portal at `/onboard/<their-link>/assessment` and tied to this client. No access code to type.
+3. Get ready. What to have on hand for the kickoff call. Opens once the Blueprint is finished.
+4. Book the kickoff call, with what the call covers.
 
 Progress saves on the server, so the same link works on any device.
 
@@ -75,7 +74,7 @@ The reply is `{ "url": "https://.../onboard/<link>" }`. Save `url` to a contact 
   "company": "...",
   "contactName": "...",
   "email": "...",
-  "steps": { "welcome": { "done": true }, "facts": { "done": true }, "...": {} },
+  "steps": { "facts": { "done": true }, "assessment": { "done": false }, "...": {} },
   "facts": { "legalName": "...", "ein": "...", "...": "..." }
 }
 ```
@@ -94,7 +93,7 @@ Without this, the client presses "I've booked my call" themselves.
 
 ## How the assessment is tied to the client
 
-When a client opens step 5, the portal sets the PPA's session cookie to an id based on their link. The PPA then saves and restores under that id, so the assessment resumes on any device they open the portal from. The step ticks itself when the saved session holds a finished Blueprint.
+When a client opens step 2, the portal sets the PPA's session cookie to an id based on their link. The PPA then saves and restores under that id, so the assessment resumes on any device they open the portal from. The step ticks itself when the saved session holds a finished Blueprint. Each client's assessment also uses its own browser storage key, so an older assessment saved in the same browser never gets attached to them.
 
 ## Privacy notes
 

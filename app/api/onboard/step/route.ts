@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { portalUrl } from "@/lib/onboardAuth";
 import { notifyCrm } from "@/lib/onboardNotify";
-import { isToken, loadClient, onboardStorageEnabled, ppaSessionIdFor, saveClient } from "@/lib/onboardStore";
+import { assessmentFinished, isToken, loadClient, onboardStorageEnabled, ppaSessionIdFor, saveClient } from "@/lib/onboardStore";
 import { SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/sessionStore";
 import { STEP_IDS, toPublic, type StepId } from "@/lib/onboardTypes";
 import { validateFacts } from "@/lib/onboardValidate";
@@ -23,8 +23,18 @@ export async function POST(request: Request) {
   if (!STEP_IDS.includes(step)) return NextResponse.json({ error: "Unknown step." }, { status: 400 });
 
   try {
-    const record = await loadClient(body.token);
+    let record = await loadClient(body.token);
     if (!record) return NextResponse.json({ error: "This link is not valid." }, { status: 404 });
+
+    const link = portalUrl(request, record.token);
+    const now = new Date().toISOString();
+
+    // The assessment ticks itself once its saved session holds a Blueprint. Check before judging step order.
+    if (!record.steps.assessment.done && record.steps.facts.done && (await assessmentFinished(record.token).catch(() => false))) {
+      record.steps.assessment = { done: true, at: now };
+      record = await saveClient(record);
+      await notifyCrm("step_completed", record, link, "assessment");
+    }
 
     // Steps are done in order. A step opens once the one before it is finished.
     const index = STEP_IDS.indexOf(step);
@@ -33,22 +43,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Finish the step before this one first." }, { status: 409 });
     }
 
-    const link = portalUrl(request, record.token);
-    const now = new Date().toISOString();
-
     if (step === "assessment") {
       // Opening the assessment ties its saved progress to this client, so it resumes on any device.
       // The step itself is ticked later, when the Blueprint is finished.
+      const firstOpen = !record.assessmentOpenedAt;
+      if (firstOpen) {
+        record.assessmentOpenedAt = now;
+        record = await saveClient(record);
+      }
       const response = NextResponse.json({
         client: toPublic(record),
-        assessmentUrl: "/",
+        assessmentUrl: `/onboard/${record.token}/assessment`,
         accessCode: process.env.PPA_ACCESS_CODE || null,
       });
       response.headers.append(
         "Set-Cookie",
         `${SESSION_COOKIE}=${encodeURIComponent(ppaSessionIdFor(record.token))}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_MAX_AGE}`
       );
-      await notifyCrm("assessment_opened", record, link, "assessment");
+      if (firstOpen) await notifyCrm("assessment_opened", record, link, "assessment");
       return response;
     }
 

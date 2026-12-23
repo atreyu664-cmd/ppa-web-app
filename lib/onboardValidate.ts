@@ -14,6 +14,7 @@ export function validateFacts(input: unknown): { facts: Facts; missing: string[]
   const einDigits = text(src.ein, 20).replace(/\D/g, "");
   const facts: Facts = {
     legalName: text(src.legalName, 200),
+    industry: text(src.industry, 120),
     businessType: text(src.businessType, 40),
     ein: einDigits,
     street: text(src.street, 200),
@@ -25,6 +26,9 @@ export function validateFacts(input: unknown): { facts: Facts; missing: string[]
     businessEmail: text(src.businessEmail, 200),
     businessPhone: text(src.businessPhone, 30),
     cellPhone: text(src.cellPhone, 30),
+    website: text(src.website, 200),
+    facebookPage: text(src.facebookPage, 200),
+    photosLink: text(src.photosLink, 300),
     adApprover: text(src.adApprover, 200),
     targetAreas: text(src.targetAreas, 1500),
     avoidAreas: text(src.avoidAreas, 1500),
@@ -35,6 +39,7 @@ export function validateFacts(input: unknown): { facts: Facts; missing: string[]
   };
   const missing: string[] = [];
   if (!facts.legalName) missing.push("legalName");
+  if (!facts.industry) missing.push("industry");
   if (!(BUSINESS_TYPES as readonly string[]).includes(facts.businessType)) missing.push("businessType");
   if (facts.ein.length !== 9) missing.push("ein");
   if (!facts.street) missing.push("street");

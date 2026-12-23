@@ -4,11 +4,10 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { STEP_IDS, STEP_LABELS, type ClientRecord } from "@/lib/onboardTypes";
 
 const SHORT: Record<(typeof STEP_IDS)[number], string> = {
-  welcome: "Welcome",
-  facts: "Facts",
+  facts: "Details",
+  assessment: "Assessment",
   ready: "Ready",
-  kickoff: "Kickoff",
-  assessment: "Assessment"
+  kickoff: "Kickoff"
 };
 
 type AdminClient = ClientRecord & { url: string };
@@ -154,16 +153,20 @@ export default function OnboardAdmin() {
                   <tr key={c.token}>
                     <td>
                       <strong>{c.company}</strong><br />{c.contactName}
-                      {c.facts && <><br /><button className="ob-link" type="button" onClick={() => setOpen(open === c.token ? null : c.token)}>{open === c.token ? "Hide facts" : "Show facts"}</button></>}
+                      {c.facts && <><br /><button className="ob-link" type="button" onClick={() => setOpen(open === c.token ? null : c.token)}>{open === c.token ? "Hide details" : "Show details"}</button></>}
                       {open === c.token && c.facts && (
                         <div className="ob-facts">{[
                           `Legal name: ${c.facts.legalName} (${c.facts.businessType})`,
+                          `Industry: ${c.facts.industry || "not given"}`,
                           `EIN: ${c.facts.ein}`,
                           `Address: ${c.facts.street}, ${c.facts.city}, ${c.facts.state} ${c.facts.zip}`,
                           `Contact: ${c.facts.contactName}, ${c.facts.title}`,
                           `Email: ${c.facts.businessEmail}`,
                           `Business phone: ${c.facts.businessPhone}`,
                           `Cell: ${c.facts.cellPhone}`,
+                          `Website: ${c.facts.website || "none given"}`,
+                          `Facebook page: ${c.facts.facebookPage || "none given"}`,
+                          `Project photos: ${c.facts.photosLink || "none given"}`,
                           `Approves ads: ${c.facts.adApprover || "the contact"}`,
                           `Wants work from: ${c.facts.targetAreas}`,
                           `Avoid: ${c.facts.avoidAreas || "nowhere"}`,

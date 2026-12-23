@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { emptySteps, type ClientRecord } from "@/lib/onboardTypes";
+import { emptySteps, normalizeRecord, type ClientRecord } from "@/lib/onboardTypes";
 
 /**
  * Client records for the onboarding portal.
@@ -67,7 +67,7 @@ export async function loadClient(token: string): Promise<ClientRecord | null> {
   const raw = await getString(clientKey(token));
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as ClientRecord;
+    return normalizeRecord(JSON.parse(raw) as ClientRecord);
   } catch {
     return null;
   }
