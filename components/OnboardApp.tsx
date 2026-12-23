@@ -238,8 +238,9 @@ export default function OnboardApp({ token }: { token: string }) {
                   <small>{client.facts ? "Leave blank to keep the one on file." : "Your 9-digit business tax ID."}</small>
                 </div>
                 <div className={`${field("street")} wide`}>
-                  <label htmlFor="street">Business street address</label>
-                  <input id="street" value={form.street} onChange={(e) => set("street", e.target.value)} autoComplete="street-address" />
+                  <label htmlFor="street">Business billing address</label>
+                  <input id="street" value={form.street} onChange={(e) => set("street", e.target.value)} placeholder="Street address" autoComplete="street-address" />
+                  <small>The address your business is billed at. We use it to set up your CRM account.</small>
                 </div>
                 <div className={field("city")}>
                   <label htmlFor="city">City</label>

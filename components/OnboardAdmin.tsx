@@ -33,6 +33,7 @@ export default function OnboardAdmin() {
   const [copied, setCopied] = useState<string | null>(null);
   const [draft, setDraft] = useState({ company: "", contactName: "", email: "", ghlContactId: "" });
   const [created, setCreated] = useState<string | null>(null);
+  const [createdNote, setCreatedNote] = useState("");
 
   const load = useCallback(async (adminKey: string) => {
     setLoading(true);
@@ -84,6 +85,7 @@ export default function OnboardAdmin() {
       return;
     }
     setCreated(json.url);
+    setCreatedNote(json.crm?.note || "");
     setDraft({ company: "", contactName: "", email: "", ghlContactId: "" });
     void load(key);
   }
@@ -130,6 +132,7 @@ export default function OnboardAdmin() {
           </div>
           {error && <div className="error-box" role="alert">{error}</div>}
           {created && <p className="ob-done" style={{ marginTop: 16 }}>Link created: {created}</p>}
+          {created && createdNote && <p className="ob-note" style={{ marginTop: 8 }}>{createdNote}</p>}
           <div className="ob-actions"><button className="primary-button" type="submit">Create portal link</button></div>
         </form>
 
@@ -159,7 +162,7 @@ export default function OnboardAdmin() {
                           `Legal name: ${c.facts.legalName} (${c.facts.businessType})`,
                           `Industry: ${c.facts.industry || "not given"}`,
                           `EIN: ${c.facts.ein}`,
-                          `Address: ${c.facts.street}, ${c.facts.city}, ${c.facts.state} ${c.facts.zip}`,
+                          `Billing address: ${c.facts.street}, ${c.facts.city}, ${c.facts.state} ${c.facts.zip}`,
                           `Contact: ${c.facts.contactName}, ${c.facts.title}`,
                           `Email: ${c.facts.businessEmail}`,
                           `Business phone: ${c.facts.businessPhone}`,
@@ -170,6 +173,8 @@ export default function OnboardAdmin() {
                           `Avoid: ${c.facts.avoidAreas || "nowhere"}`,
                           `Licensed: ${c.facts.licensed ? "yes" : "no"} · Insured: ${c.facts.insured ? "yes" : "no"} · Bonded: ${c.facts.bonded ? "yes" : "no"}`,
                           `License number: ${c.facts.licenseNumber || "none given"}`,
+                          `CRM contact: ${c.ghlContactId ? (c.crm ? (c.crm.ok ? "details written" : `write failed (${c.crm.error})`) : "linked, nothing written yet") : "not linked"}`,
+                          `Team email: ${c.teamEmail ? (c.teamEmail.sent ? "sent" : `not sent (${c.teamEmail.error})`) : "not sent yet"}`,
                         ].join("\n")}</div>
                       )}
                     </td>

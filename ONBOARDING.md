@@ -33,6 +33,25 @@ ONBOARD_ADMIN_KEY=...
 
 If the database is added through Vercel's Upstash integration, Vercel names these `KV_REST_API_URL` and `KV_REST_API_TOKEN` instead. The app reads either pair, so nothing needs renaming.
 
+### Writing to the CRM contact and emailing the team
+
+```env
+# Private integration token for the Strategic Visibility sub-account (View Contacts, Edit Contacts, View Custom Fields).
+GHL_API_TOKEN=...
+
+# Who gets the "business details are in" email. Comma separated. Falls back to PPA_RESULTS_EMAIL.
+ONBOARD_NOTIFY_EMAILS=first@example.com, second@example.com, third@example.com
+```
+
+With `GHL_API_TOKEN` set:
+
+- Creating a link with no CRM contact ID looks the contact up by email. The portal never creates a contact.
+- The portal link is saved on the contact in the "Onboarding Portal Link" field.
+- When step 1 is submitted, the details are written to the contact's onboarding fields (legal name, EIN, billing address, cell, Facebook page, target areas, areas to avoid, licensed/insured/bonded, license number, industry). The contact's name, email and phone are never changed. Street address and website are filled only where the contact has none.
+- The field ids live in `lib/onboardGhl.ts` and belong to the Strategic Visibility sub-account.
+
+When step 1 is submitted, the team email goes out through the same Resend account the assessment uses (`RESEND_API_KEY`, `PPA_FROM_EMAIL`). It shows the last four digits of the EIN only. The team view shows whether the CRM write and the email worked for each client.
+
 Optional:
 
 ```env
@@ -97,7 +116,7 @@ When a client opens step 2, the portal sets the PPA's session cookie to an id ba
 
 ## Privacy notes
 
-- The business-facts form collects the EIN. It is stored server-side and sent to the CRM webhook. It is never sent back to the client's browser in full: the portal shows the last four digits only.
+- The business-details form collects the EIN. It is stored server-side, written to the EIN field on the CRM contact, and sent to the CRM webhook if one is set. The team email never carries the full number. It is never sent back to the client's browser in full: the portal shows the last four digits only.
 - Anyone holding a client's link can open that client's portal. Links are 32 random characters and are not indexed by search engines.
 - Records do not expire. Delete a client's `onboard:client:<link>` key in Upstash to remove one.
 

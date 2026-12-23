@@ -48,10 +48,14 @@ export type ClientRecord = {
   facts: Facts | null;
   /** Set the first time the client opens the assessment from the portal. */
   assessmentOpenedAt?: string | null;
+  /** Outcome of the last attempt to write the business details to the CRM contact. */
+  crm?: { ok: boolean; at: string; error?: string } | null;
+  /** Outcome of the last team email about the business details. */
+  teamEmail?: { sent: boolean; at: string; error?: string } | null;
 };
 
 /** What the client's browser is allowed to see. The EIN never goes back out in full. */
-export type PublicClient = Omit<ClientRecord, "facts" | "ghlContactId"> & {
+export type PublicClient = Omit<ClientRecord, "facts" | "ghlContactId" | "crm" | "teamEmail"> & {
   facts: (Omit<Facts, "ein"> & { einLast4: string }) | null;
 };
 
@@ -78,8 +82,8 @@ export function normalizeRecord(record: ClientRecord): ClientRecord {
 }
 
 export function toPublic(record: ClientRecord): PublicClient {
-  const { facts, ghlContactId: _ghl, ...rest } = record;
-  void _ghl;
+  const { facts, ghlContactId: _ghl, crm: _crm, teamEmail: _mail, ...rest } = record;
+  void _ghl; void _crm; void _mail;
   if (!facts) return { ...rest, facts: null };
   const { ein, ...safe } = facts;
   return { ...rest, facts: { ...safe, einLast4: ein.slice(-4) } };

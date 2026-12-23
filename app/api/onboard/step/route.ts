@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { portalUrl } from "@/lib/onboardAuth";
+import { emailFactsSubmitted } from "@/lib/onboardEmail";
+import { ghlEnabled, syncFactsToContact } from "@/lib/onboardGhl";
 import { notifyCrm } from "@/lib/onboardNotify";
 import { assessmentFinished, isToken, loadClient, onboardStorageEnabled, ppaSessionIdFor, saveClient } from "@/lib/onboardStore";
 import { SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/sessionStore";
@@ -77,8 +79,24 @@ export async function POST(request: Request) {
 
     const firstTime = !record.steps[step].done;
     record.steps[step] = { done: true, at: record.steps[step].at || now };
-    const saved = await saveClient(record);
+    let saved = await saveClient(record);
     if (firstTime || step === "facts") await notifyCrm("step_completed", saved, link, step);
+
+    if (step === "facts") {
+      // Put the details on the CRM contact, then tell the team. Neither can fail the client's step.
+      const stamp = new Date().toISOString();
+      const crm = ghlEnabled() ? await syncFactsToContact(saved) : null;
+      const crmNote = !crm
+        ? "The CRM connection is not set up, so nothing was written to the contact."
+        : crm.ok
+          ? "These details are now on their contact in the CRM."
+          : `These details did NOT reach their contact in the CRM (${crm.error}). They are in the team view.`;
+      const adminUrl = `${link.split("/onboard/")[0]}/onboard/admin`;
+      const mail = await emailFactsSubmitted(saved, adminUrl, !firstTime, crmNote);
+      saved.crm = crm ? { ok: crm.ok, at: stamp, error: crm.error } : null;
+      saved.teamEmail = { sent: mail.sent, at: stamp, error: mail.error };
+      saved = await saveClient(saved);
+    }
     return NextResponse.json({ client: toPublic(saved) });
   } catch (error) {
     console.error("Onboarding step error", error);
