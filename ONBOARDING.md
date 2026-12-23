@@ -48,6 +48,7 @@ With `GHL_API_TOKEN` set:
 - Creating a link with no CRM contact ID looks the contact up by email. The portal never creates a contact.
 - The portal link is saved on the contact in the "Onboarding Portal Link" field.
 - When step 1 is submitted, the details are written to the contact's onboarding fields (legal name, EIN, billing address, cell, Facebook page, target areas, areas to avoid, licensed/insured/bonded, license number, industry). The contact's name, email and phone are never changed. Street address and website are filled only where the contact has none.
+- The tag `onboarding form complete` is added to the contact (change it with `ONBOARD_STEP_ONE_TAG`). Existing tags are left alone.
 - The field ids live in `lib/onboardGhl.ts` and belong to the Strategic Visibility sub-account.
 
 ### Starting onboarding from the CRM

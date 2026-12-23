@@ -26,6 +26,9 @@ const FIELD = {
   industry: "iaFqfOiFPAuTxdzIp1w8",
 } as const;
 
+/** Added to the contact when the client submits their business details. */
+const STEP_ONE_TAG = process.env.ONBOARD_STEP_ONE_TAG || "onboarding form complete";
+
 export type CrmResult = { ok: boolean; error?: string };
 
 export function ghlEnabled() {
@@ -36,7 +39,7 @@ function locationId() {
   return process.env.GHL_LOCATION_ID || DEFAULT_LOCATION;
 }
 
-async function call(method: "GET" | "PUT", path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> | null }> {
+async function call(method: "GET" | "PUT" | "POST", path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> | null }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 7000);
   try {
@@ -168,7 +171,14 @@ export async function syncFactsToContact(record: ClientRecord): Promise<CrmResul
     if (facts.website && blank("website")) body.website = facts.website;
 
     const { status, json } = await call("PUT", contactPath, body);
-    return status >= 200 && status < 300 ? { ok: true } : { ok: false, error: describe(status, json) };
+    if (status < 200 || status >= 300) return { ok: false, error: describe(status, json) };
+
+    // Mark the contact so CRM workflows can react to step 1 being done. Adding a tag never removes the others.
+    const tagged = await call("POST", `${contactPath}/tags`, { tags: [STEP_ONE_TAG] });
+    if (tagged.status < 200 || tagged.status >= 300) {
+      return { ok: false, error: `Details were written, but the "${STEP_ONE_TAG}" tag was not added (${describe(tagged.status, tagged.json)})` };
+    }
+    return { ok: true };
   } catch (error) {
     console.error("Onboarding CRM sync failed", error);
     return { ok: false, error: "CRM did not answer in time." };
