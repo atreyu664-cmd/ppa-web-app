@@ -21,7 +21,11 @@ export async function emailFactsSubmitted(record: ClientRecord, adminUrl: string
   const from = process.env.PPA_FROM_EMAIL;
   const to = notifyRecipients();
   const facts = record.facts;
-  if (!apiKey || !from || !to.length) return { sent: false, error: "Team email is not set up." };
+  if (!apiKey || !from || !to.length) {
+    // Name the missing settings (names only, never values) so the team view says what to fix.
+    const missing = [!apiKey ? "RESEND_API_KEY" : "", !from ? "PPA_FROM_EMAIL" : "", !to.length ? "ONBOARD_NOTIFY_EMAILS" : ""].filter(Boolean);
+    return { sent: false, error: `Team email is not set up. Missing in this environment: ${missing.join(", ")}.` };
+  }
   if (!facts) return { sent: false, error: "No details to send." };
 
   const standing = [facts.licensed ? "Licensed" : "", facts.insured ? "Insured" : "", facts.bonded ? "Bonded" : ""].filter(Boolean).join(", ") || "None ticked";
