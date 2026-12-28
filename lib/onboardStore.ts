@@ -133,6 +133,26 @@ export async function listClients(): Promise<ClientRecord[]> {
 }
 
 /** True once the PPA session tied to this client holds a finished Blueprint. */
+/**
+ * Removes a client and everything saved for them: their record, their place in the list,
+ * the link to their CRM contact and their saved assessment. Used to clear out test clients.
+ * Returns false when there is no such client.
+ */
+export async function removeClient(token: string): Promise<boolean> {
+  const record = await loadClient(token);
+  if (!record) return false;
+  const keys = [clientKey(token), `ppa:session:${ppaSessionIdFor(token)}`];
+  if (record.ghlContactId) keys.push(ghlKey(record.ghlContactId));
+  if (!config() && devMemory) {
+    for (const key of keys) mem.delete(key);
+    memSet.delete(token);
+    return true;
+  }
+  await command(["SREM", INDEX_KEY, token]);
+  await command(["DEL", ...keys]);
+  return true;
+}
+
 export async function assessmentFinished(token: string): Promise<boolean> {
   const raw = await getString(`ppa:session:${ppaSessionIdFor(token)}`);
   if (!raw) return false;

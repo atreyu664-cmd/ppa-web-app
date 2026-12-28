@@ -80,8 +80,9 @@ ONBOARD_KICKOFF_CALENDAR_URL=https://...
 # An inbound webhook in the CRM. The portal posts here each time a client finishes a step.
 ONBOARD_GHL_WEBHOOK_URL=https://...
 
-# Only needed if links should use a different address than the one the request came in on.
-ONBOARD_BASE_URL=https://ppa.strategicvisibility.net
+# The address client links are built on. Set this to the onboarding subdomain once its DNS record resolves.
+# Without it, links use whatever address the request came in on.
+ONBOARD_BASE_URL=https://onboarding.strategicvisibility.net
 ```
 
 Redeploy after changing environment variables.
@@ -153,3 +154,15 @@ ONBOARD_DEV_MEMORY=1 ONBOARD_ADMIN_KEY=test npm run dev
 ```
 
 `ONBOARD_DEV_MEMORY=1` keeps records in memory for local testing. Never set it in production.
+
+## Its own subdomain
+
+The portal can run on `onboarding.<domain>` from this same Vercel project. Add the domain to the project in Vercel, add the CNAME record Vercel shows at the DNS host, wait for it to resolve, then set `ONBOARD_BASE_URL` to the new address and redeploy. From then on every new client link, the team view link in emails and the Drive callback use the new address.
+
+- Links already sent on the old address keep working, because both addresses serve the same app.
+- On the onboarding subdomain the bare address shows a short "use the link in your welcome email" page instead of the assessment's home page.
+- The CRM workflow can keep calling `/api/onboard/start` on either address.
+
+## Removing a test client
+
+The team view has a "Remove" link on every row. Press it twice to remove that client from the portal: their record, their saved assessment and the link to their CRM contact. It does not touch the CRM contact or the Drive folder.
