@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { portalUrl } from "@/lib/onboardAuth";
+import { contactHasKickoffBooking } from "@/lib/onboardGhl";
 import { notifyCrm } from "@/lib/onboardNotify";
 import { assessmentFinished, isToken, loadClient, onboardStorageEnabled, saveClient } from "@/lib/onboardStore";
 import { toPublic } from "@/lib/onboardTypes";
@@ -21,6 +22,14 @@ export async function GET(request: Request) {
       record.steps.assessment = { done: true, at: new Date().toISOString() };
       record = await saveClient(record);
       await notifyCrm("step_completed", record, portalUrl(request, token), "assessment");
+    }
+
+    // A booking made in the calendar ticks the last step, so the client does not have to confirm it by hand.
+    // Only checked once the client has reached that step.
+    if (record.steps.ready.done && !record.steps.kickoff.done && record.ghlContactId && (await contactHasKickoffBooking(record.ghlContactId))) {
+      record.steps.kickoff = { done: true, at: new Date().toISOString() };
+      record = await saveClient(record);
+      await notifyCrm("step_completed", record, portalUrl(request, token), "kickoff");
     }
 
     return NextResponse.json({

@@ -96,6 +96,8 @@ export default function OnboardApp({ token }: { token: string }) {
       setCalendarUrl(json.calendarUrl || null);
       setForm((current) => current ?? blankFacts(json.client));
       if (moveToOpenStep) setView(firstOpenStep(json.client));
+      // A booking picked up from the calendar closes the last step without a click.
+      else if (json.client.steps.kickoff.done) setView((current) => (current === "kickoff" ? "finished" : current));
     } catch {
       setLoadError("Unable to load your portal. Check your connection and refresh the page.");
     }
@@ -111,6 +113,16 @@ export default function OnboardApp({ token }: { token: string }) {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [load]);
+
+  // While the calendar is on screen, look for the booking every 20 seconds.
+  const waitingOnBooking = view === "kickoff" && Boolean(client) && !client?.steps.kickoff.done;
+  useEffect(() => {
+    if (!waitingOnBooking) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load(false);
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [waitingOnBooking, load]);
 
   const doneCount = useMemo(() => (client ? STEP_IDS.filter((id) => client.steps[id].done).length : 0), [client]);
   const percent = Math.round((doneCount / STEP_IDS.length) * 100);
@@ -364,7 +376,7 @@ export default function OnboardApp({ token }: { token: string }) {
             <>
               <div className="ob-kicker">{stepNumber("kickoff")}</div>
               <h1>Book your kickoff call</h1>
-              <p>Pick a 30-minute slot. The sooner it&apos;s on the calendar, the sooner you launch.</p>
+              <p>Pick a 45-minute slot. The sooner it&apos;s on the calendar, the sooner you launch.</p>
               <h2>What we&apos;ll cover on the call</h2>
               <ul>
                 {CALL_AGENDA.map((item) => <li key={item}>{item}</li>)}
@@ -377,7 +389,7 @@ export default function OnboardApp({ token }: { token: string }) {
               {error && <div className="error-box" role="alert">{error}</div>}
               <div className="ob-actions">
                 <button className="primary-button large" type="button" disabled={saving} onClick={() => void finish("kickoff")}>I&apos;ve booked my call</button>
-                <span className="ob-note">Press this once your booking is confirmed.</span>
+                <span className="ob-note">This page updates by itself within a minute of booking. If it doesn&apos;t, press this.</span>
               </div>
             </>
           )}

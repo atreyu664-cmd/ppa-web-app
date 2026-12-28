@@ -73,7 +73,8 @@ When step 1 is submitted, the team email goes out through the same Resend accoun
 Optional:
 
 ```env
-# The booking link for the 30-minute kickoff calendar. Shown inside step 4.
+# The booking link for the 45-minute kickoff calendar. Shown inside step 4.
+# When a booking on that calendar shows up on the client's contact, step 4 ticks itself.
 ONBOARD_KICKOFF_CALENDAR_URL=https://...
 
 # An inbound webhook in the CRM. The portal posts here each time a client finishes a step.

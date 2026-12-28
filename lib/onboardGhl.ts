@@ -109,6 +109,28 @@ export async function getContact(contactId: string): Promise<CrmContact | null> 
   }
 }
 
+/** The kickoff call calendar in the Strategic Visibility sub-account. */
+const KICKOFF_CALENDAR_ID = process.env.ONBOARD_KICKOFF_CALENDAR_ID || "dQtXYVjJ6LgG6AEA7iDc";
+
+/**
+ * True when the contact has a live booking on the kickoff calendar.
+ * Cancelled and invalid bookings do not count. Any failure reads as "not booked", so the client can still confirm by hand.
+ */
+export async function contactHasKickoffBooking(contactId: string): Promise<boolean> {
+  if (!ghlEnabled() || !/^[A-Za-z0-9]{10,40}$/.test(contactId)) return false;
+  try {
+    const { status, json } = await call("GET", `/contacts/${encodeURIComponent(contactId)}/appointments`);
+    if (status !== 200 || !json || !Array.isArray(json.events)) return false;
+    return (json.events as Record<string, unknown>[]).some((event) => {
+      const state = String(event.appointmentStatus ?? event.status ?? "").toLowerCase();
+      return event.calendarId === KICKOFF_CALENDAR_ID && event.deleted !== true && state !== "cancelled" && state !== "invalid";
+    });
+  } catch (error) {
+    console.error("Onboarding CRM appointment read failed", error);
+    return false;
+  }
+}
+
 /** Saves the client's portal link on their contact, so emails and texts from the CRM can use it. */
 export async function writePortalLink(contactId: string, url: string): Promise<CrmResult> {
   if (!ghlEnabled()) return { ok: false, error: "CRM connection is not set up." };
