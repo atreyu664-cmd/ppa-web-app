@@ -52,7 +52,7 @@ function stageIndex(stage: string) {
   return Math.max(0, STAGES.findIndex(([id]) => id === stage));
 }
 
-export default function PpaApp() {
+export default function PpaApp({ storageKey = STORAGE_KEY, initialAccessCode = "" }: { storageKey?: string; initialAccessCode?: string } = {}) {
   const [state, setState] = useState<PpaState>(() => createInitialState());
   const [messages, setMessages] = useState<TurnMessage[]>([]);
   const [answer, setAnswer] = useState("");
@@ -62,9 +62,9 @@ export default function PpaApp() {
   const [blueprint, setBlueprint] = useState<Blueprint | null>(null);
   const [error, setError] = useState("");
   const [restored, setRestored] = useState(false);
-  const [accessCode, setAccessCode] = useState("");
+  const [accessCode, setAccessCode] = useState(initialAccessCode);
   const [accessRequired, setAccessRequired] = useState<boolean | null>(null);
-  const [authorized, setAuthorized] = useState(false);
+  const [authorized, setAuthorized] = useState(Boolean(initialAccessCode));
   const [hydrated, setHydrated] = useState(false);
   const [serverPersistence, setServerPersistence] = useState(false);
   const [emailStatus, setEmailStatus] = useState<EmailStatus>("idle");
@@ -76,7 +76,7 @@ export default function PpaApp() {
     async function hydrateSession() {
       let local: SavedSnapshot | null = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey);
         if (raw) local = JSON.parse(raw) as SavedSnapshot;
       } catch {
         local = null;
@@ -135,7 +135,7 @@ export default function PpaApp() {
       completedAt: blueprint ? new Date().toISOString() : null,
     };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      localStorage.setItem(storageKey, JSON.stringify(snapshot));
     } catch {
       // Server persistence remains available when browser storage is restricted.
     }
@@ -147,7 +147,7 @@ export default function PpaApp() {
       }).catch(() => undefined);
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [hydrated, state, messages, started, blueprint, emailStatus]);
+  }, [hydrated, state, messages, started, blueprint, emailStatus, storageKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -269,7 +269,7 @@ export default function PpaApp() {
         state, messages, started: true, blueprint: completedBlueprint, emailSent: false,
         updatedAt: new Date().toISOString(), completedAt: new Date().toISOString(),
       };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); } catch {}
+      try { localStorage.setItem(storageKey, JSON.stringify(snapshot)); } catch {}
       void fetch("/api/ppa/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot) }).catch(() => undefined);
       void emailCompletedAssessment(completedBlueprint);
     } catch (e) {
@@ -281,7 +281,7 @@ export default function PpaApp() {
 
   function reset() {
     if (!window.confirm("Start over? This clears the saved assessment on this device.")) return;
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(storageKey);
     setState(createInitialState());
     setMessages([]);
     setAnswer("");

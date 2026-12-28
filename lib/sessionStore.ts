@@ -11,8 +11,9 @@ export type StoredSession = {
 const TTL_SECONDS = 60 * 24 * 60 * 60;
 
 function config() {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, "");
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Vercel's Upstash integration names these KV_REST_API_*. A database added by hand uses UPSTASH_REDIS_REST_*.
+  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL)?.replace(/\/$/, "");
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   return url && token ? { url, token } : null;
 }
 
