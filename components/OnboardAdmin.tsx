@@ -34,6 +34,7 @@ export default function OnboardAdmin() {
   const [draft, setDraft] = useState({ company: "", contactName: "", email: "", ghlContactId: "" });
   const [created, setCreated] = useState<string | null>(null);
   const [createdNote, setCreatedNote] = useState("");
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const load = useCallback(async (adminKey: string) => {
     setLoading(true);
@@ -88,6 +89,26 @@ export default function OnboardAdmin() {
     setCreatedNote(json.crm?.note || "");
     setDraft({ company: "", contactName: "", email: "", ghlContactId: "" });
     void load(key);
+  }
+
+  // Two presses: the first arms the button, the second removes the client.
+  async function remove(token: string) {
+    if (removing !== token) {
+      setRemoving(token);
+      return;
+    }
+    setRemoving(null);
+    const response = await fetch("/api/onboard/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-onboard-key": key },
+      body: JSON.stringify({ action: "remove", token }),
+    });
+    if (!response.ok) {
+      const json = await response.json().catch(() => ({}));
+      setError(json.error || "Unable to remove that client.");
+      return;
+    }
+    setClients((current) => current.filter((c) => c.token !== token));
   }
 
   async function copy(url: string) {
@@ -157,6 +178,7 @@ export default function OnboardAdmin() {
                     <td>
                       <strong>{c.company}</strong><br />{c.contactName}
                       {c.facts && <><br /><button className="ob-link" type="button" onClick={() => setOpen(open === c.token ? null : c.token)}>{open === c.token ? "Hide details" : "Show details"}</button></>}
+                      <br /><button className="ob-link" type="button" onClick={() => void remove(c.token)} onBlur={() => setRemoving(null)}>{removing === c.token ? "Press again to remove from the portal" : "Remove"}</button>
                       {open === c.token && c.facts && (
                         <div className="ob-facts">{[
                           `Legal name: ${c.facts.legalName} (${c.facts.businessType})`,
